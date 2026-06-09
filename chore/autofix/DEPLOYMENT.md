@@ -72,6 +72,13 @@ Use `AUTOFIX_CODEX_APPROVAL="on-request"` for unattended operation. This lets th
 ## Resume Codex Jobs
 
 The listener runs Codex with `--json` and records the emitted Codex `thread_id`.
+When PR feedback resumes an existing session, the listener runs non-interactively:
+
+```bash
+codex -c 'approvals_reviewer="auto_review"' -a on-request exec --cd /path/to/repository --sandbox workspace-write --json resume <codex_session_id> -
+```
+
+The trailing `-` reads the resume prompt from stdin, so webhook-triggered resumes do not require a terminal.
 
 For every job, the listener writes:
 

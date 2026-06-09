@@ -291,8 +291,9 @@ def codex_command(repo_dir: Path) -> list[str]:
     ]
 
 
-def codex_resume_command(session_id: str, prompt: str) -> list[str]:
+def codex_resume_command(session_id: str, repo_dir: Path) -> list[str]:
     codex_bin = env("AUTOFIX_CODEX_BIN", "codex") or "codex"
+    sandbox = env("AUTOFIX_CODEX_SANDBOX", "workspace-write") or "workspace-write"
     approval = env("AUTOFIX_CODEX_APPROVAL", "on-request") or "on-request"
     return [
         codex_bin,
@@ -300,9 +301,15 @@ def codex_resume_command(session_id: str, prompt: str) -> list[str]:
         'approvals_reviewer="auto_review"',
         "-a",
         approval,
+        "exec",
+        "--cd",
+        str(repo_dir),
+        "--sandbox",
+        sandbox,
+        "--json",
         "resume",
         session_id,
-        prompt,
+        "-",
     ]
 
 
@@ -502,14 +509,15 @@ def run_codex_resume_job(job_id: str, pr_context: dict[str, Any], prompt: str, r
         }
     )
     write_job_metadata(job, metadata_path)
-    command = codex_resume_command(session_id, prompt)
+    command = codex_resume_command(session_id, repo_dir)
     timeout = int(env("AUTOFIX_CODEX_TIMEOUT", "7200") or "7200")
     try:
         with log_path.open("w", encoding="utf-8") as log_file:
-            log_file.write(f"Command: {' '.join(command[:-1])} <prompt>\n\n")
+            log_file.write(f"Command: {' '.join(command)}\n\n")
             log_file.flush()
             completed = subprocess.run(
                 command,
+                input=prompt,
                 text=True,
                 cwd=repo_dir,
                 env=codex_environment(),
